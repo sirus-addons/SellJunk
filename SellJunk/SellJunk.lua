@@ -46,7 +46,6 @@ function addon:OnInitialize()
 			max12 = true,
 			printGold = true,
       showSpam = true,
-      ignoreSoulbound = false
     },
     global = {
       exceptions = {},
@@ -88,7 +87,7 @@ function addon:Sell()
     for slot = 1,GetContainerNumSlots(bag) do
       local item = GetContainerItemLink(bag,slot)
 
-      if self:CheckItemIsJunk(item,bag,slot) then
+      if self:CheckItemIsJunk(item) then
         currPrice = (select(11, GetItemInfo(item)) or 0) * select(2, GetContainerItemInfo(bag, slot))
         -- this should get rid of problems with grey items, that cant be sell to a vendor
         if currPrice > 0 then
@@ -138,7 +137,7 @@ function addon:Destroy(count)
     for slot = 1,GetContainerNumSlots(bag) do
       local item = GetContainerItemLink(bag,slot)
 
-      if self:CheckItemIsJunk(item,bag,slot) then
+      if self:CheckItemIsJunk(item) then
         PickupContainerItem(bag, slot)
 		DeleteCursorItem()
         if showSpam then
@@ -169,11 +168,10 @@ end
 
 -------------------------------------------------------------------------------------------------------
 -- Junk condition:                                                                                   --
---   - grey quality, unless it's in exception list, but...                                           --
---         ... not an armor or weapon, unless it's soulbound or marked to ignore soulbound           --
+--   - grey quality, unless it's in exception list                                                   --
 --   - better than grey quality, if it's in exception list                                           --
 -------------------------------------------------------------------------------------------------------
-function addon:CheckItemIsJunk(item,bag,slot)
+function addon:CheckItemIsJunk(item)
 	if not item then
 		return false
 	end
@@ -181,20 +179,8 @@ function addon:CheckItemIsJunk(item,bag,slot)
 	-- is it grey quality item?
     local grey = string_find(item,"|cff9d9d9d")
 
-	-- is it an armor or weapon?
-	local classID = select(6, GetItemInfoInstant(item));
-	local armor_weapon = ((classID == 2) or (classID == 4));
-
-	-- is it soulbound?
-	local isBound = C_Item.IsBound(ItemLocation:CreateFromBagAndSlot(bag,slot))
-
-	-- ignore soulbound configuration
-	local ignoreSoulbound = addon.db.char.ignoreSoulbound
-
 	if grey and (not addon:isException(item)) then
-		if (not armor_weapon) or (armor_weapon and isBound) or (ignoreSoulbound) then
-			return true
-		end
+		return true
 	end
 
     if (not grey) and (addon:isException(item)) then
@@ -406,20 +392,6 @@ function addon:PopulateOptions()
 							desc  = L["Prints itemlinks to chat, when automatically selling items."],
 							get   = function() return addon.db.char.showSpam end,
 							set   = function() addon.db.char.showSpam = not addon.db.char.showSpam end,
-						},
-						divider5 = {
-							order	= 9,
-							type	= "description",
-							name	= "",
-						},
-						ignoreSoulbound = {
-							order = 10,
-							type  = "toggle",
-							width = "double",
-							name  = L["Ignore soulbound"],
-							desc  = L["Ignore soulbound and sell/destroy items marked as BoE"],
-							get   = function() return addon.db.char.ignoreSoulbound end,
-							set   = function() addon.db.char.ignoreSoulbound = not addon.db.char.ignoreSoulbound end,
 						},
 						divider6 = {
 							order	= 11,
