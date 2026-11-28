@@ -30,8 +30,6 @@ L["silver"] = "silver"
 L["Sold"] = "Sold"
 L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."] = "This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."
 L["Toggles the automatic selling of junk when the merchant window is opened."] = "Toggles the automatic selling of junk when the merchant window is opened."
-L["Ignore soulbound"] = "Ignore soulbound"
-L["Ignore soulbound and sell/destroy items marked as BoE"] = "Ignore soulbound and sell/destroy items marked as BoE"
 
 
 if GetLocale() == "ptBR" then
@@ -63,8 +61,6 @@ L["silver"] = "de prata"
 L["Sold"] = "Vendido"
 L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."] = "Esse é o modo de segurança. Irá vender apenas 12 itens por vez. Em caso de erro, todos os itens podem ser comprados devolta do vendedor."
 L["Toggles the automatic selling of junk when the merchant window is opened."] = "Alterna a venda automática de lixo quando a janela do comerciante é aberta."
-L["Ignore soulbound"] = "Ignorar vinculação"
-L["Ignore soulbound and sell/destroy items marked as BoE"] = "Ignorar vinculação do item e vender/destruir itens marcados como BoE"
 
 
 end
@@ -98,8 +94,6 @@ L["silver"] = "Argent"
 L["Sold"] = "Vendu"
 L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."] = "Mode sauvegarde. Vendra que 12 objets maximum en une seule fois. En cas d'erreur, les objets pourront être rachetés au marchand."
 L["Toggles the automatic selling of junk when the merchant window is opened."] = "Vendre automatiquement les objets gris lorsque la fenêtre du marchand est ouverte"
-L["Ignore soulbound"] = "Ignorer l'âme liée"
-L["Ignore soulbound and sell/destroy items marked as BoE"] = "Ignorez les objets liés à l'âme et vendez / détruisez les objets marqués comme BoE"
 
 
 end
@@ -133,8 +127,6 @@ L["silver"] = "Silber"
 L["Sold"] = "Verkauft:"
 L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."] = "Abgesicherter Modus. Es werden nur 12 Gegenstände auf einmal verkauft, sodass diese bei Fehlern noch beim Händler zurückgekauft werden können."
 L["Toggles the automatic selling of junk when the merchant window is opened."] = "Schaltet das automatische Verkaufen von Ramsch bei geöffnetem Händler-Fenster ein oder aus."
-L["Ignore soulbound"] = "Ignoriere seelengebunden"
-L["Ignore soulbound and sell/destroy items marked as BoE"] = "Ignorieren Sie seelengebundene Gegenstände und verkaufen/zerstören Sie Gegenstände, die als BoE gekennzeichnet sind"
 
 
 end
@@ -168,8 +160,6 @@ L["silver"] = "argento"
 L["Sold"] = "Venduti"
 L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."] = "Questa è la modalità anti-errore. Verranno venduti solo 12 oggetti per volta. In caso di errore, potranno essere tutti ricomprati dal venditore."
 L["Toggles the automatic selling of junk when the merchant window is opened."] = "Attiva la vendita dei grigi automatica quando viene aperta la finestra di un mercante."
-L["Ignore soulbound"] = "Ignora soulbound"
-L["Ignore soulbound and sell/destroy items marked as BoE"] = "Ignora Soulbound e vendi/distruggi gli oggetti contrassegnati come BoE"
 
 
 end
@@ -204,8 +194,6 @@ L["silver"] = "실버"
 L["Sold"] = "판매:"
 L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."] = "이것은 안전 모드입니다. 한번에 오직 12개의 아이템만 판매합니다. 만약 실수로 판매하더라도 해당 갯수 내에서는 상인에게 되살수 있습니다."
 L["Toggles the automatic selling of junk when the merchant window is opened."] = "상점 창이 열렸을 때 자동으로 회색 아이템을 판매하는 것을 키거나 끕니다."
-L["Ignore soulbound"] = "영혼결속 무시"
-L["Ignore soulbound and sell/destroy items marked as BoE"] = "영혼 결속을 무시하고 BoE로 표시된 아이템 판매/파괴"
 
 
 end
@@ -266,10 +254,6 @@ if GetLocale() == "esMX" then
 --[[ L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."] = ""--]] 
 --[[Translation missing --]]
 --[[ L["Toggles the automatic selling of junk when the merchant window is opened."] = ""--]] 
---[[Translation missing --]]
---L["Ignore soulbound"] = "Ignore soulbound"
---[[Translation missing --]]
---L["Ignore soulbound and sell/destroy items marked as BoE"] = "Ignore soulbound and sell/destroy items marked as BoE"
 
 
 end
@@ -304,8 +288,6 @@ L["silver"] = "серебряных"
 L["Sold"] = "Продано"
 L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."] = "Безопасный режим. Продает не более 12 предметов.  В случае ошибки, любой из предметов может быть выкуплен у продавца обратно."
 L["Toggles the automatic selling of junk when the merchant window is opened."] = "Включить или отключить автоматическую продажу мусора при открытии окна торговли."
-L["Ignore soulbound"] = "Игнорировать признак «Персональный предмет»"
-L["Ignore soulbound and sell/destroy items marked as BoE"] = "Не проверять признак «Персональный предмет» и продавать/уничтожать предметы с пометкой «Становится персональным при надевании»."
 
 
 end
@@ -339,8 +321,6 @@ L["silver"] = "银"
 L["Sold"] = "售出："
 L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."] = "安全模式：一次只出售12件物品，卖出后可以重新买回错误出售的物品"
 L["Toggles the automatic selling of junk when the merchant window is opened."] = "与商人交易时自动贩卖包裹中的垃圾物品"
-L["Ignore soulbound"] = "忽略灵魂束缚"
-L["Ignore soulbound and sell/destroy items marked as BoE"] = "忽略灵魂束缚并出售/销毁标记为 BoE 的物品"
 
 
 end
@@ -374,8 +354,6 @@ L["silver"] = "plata"
 L["Sold"] = "Vendido"
 L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."] = "Éste es el modo a prueba de fallos. Venderá sólo 12 artículos de una sola vez. En caso de equivocación, todos los artículos se pueden volver a comprar de nuevo al vendedor."
 L["Toggles the automatic selling of junk when the merchant window is opened."] = "Vender automáticamente la basura cuando la ventana de un vendedor está abierta."
-L["Ignore soulbound"] = "Ignorar el alma"
-L["Ignore soulbound and sell/destroy items marked as BoE"] = "Ignora los elementos ligados al alma y vende/destruye artículos marcados como BoE"
 
 
 end
@@ -409,8 +387,6 @@ L["silver"] = "銀"
 L["Sold"] = "售出: "
 L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."] = "這是個安全模式。每次只販售最多12樣物品。當設定錯誤時可以從商人處買回所有物品"
 L["Toggles the automatic selling of junk when the merchant window is opened."] = "與商人交易時自動販賣包裹中的垃圾物品"
-L["Ignore soulbound"] = "忽略靈魂束縛"
-L["Ignore soulbound and sell/destroy items marked as BoE"] = "忽略靈魂束縛並出售/銷毀標記為 BoE 的物品"
 
 
 end
