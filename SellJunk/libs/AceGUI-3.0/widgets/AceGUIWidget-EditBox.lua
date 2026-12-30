@@ -10,7 +10,7 @@ local tostring, pairs = tostring, pairs
 
 -- WoW APIs
 local PlaySound = PlaySound
-local GetCursorInfo, ClearCursor, GetSpellName = GetCursorInfo, ClearCursor, GetSpellName
+local GetCursorInfo, ClearCursor, GetSpellBookItemName = GetCursorInfo, ClearCursor, GetSpellBookItemName
 local CreateFrame, UIParent = CreateFrame, UIParent
 local _G = _G
 
@@ -81,7 +81,8 @@ local function EditBox_OnReceiveDrag(frame)
 		self:Fire("OnEnterPressed", info)
 		ClearCursor()
 	elseif type == "spell" then
-		local name, rank = GetSpellName(id, info)
+		local name, rank = GetSpellBookItemName(id, info)
+		if not name then return end
 		if rank and rank:match("%d") then
 			name = name.."("..rank..")"
 		end

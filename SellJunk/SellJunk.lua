@@ -16,14 +16,21 @@ addon.sellButton:SetSize(90, 20)
 addon.sellButton:SetText(L["Sell Junk"])
 addon.sellButton:SetWidth(max(90, addon.sellButton:GetTextWidth() + 24))
 addon.sellButton:SetScript("OnClick", function() SellJunk:Sell() end)
+addon.sellButton:SetScript("OnEnter", function(this)
+  local stacks, total = addon:GetSalePreview()
+  GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+  GameTooltip:SetText(L["Sell Junk"])
+  GameTooltip:AddLine(L["Stacks for sale"]..": "..stacks)
+  if total > 0 then GameTooltip:AddLine(GetMoneyString(total)) end
+  GameTooltip:Show()
+end)
+addon.sellButton:SetScript("OnLeave", GameTooltip_Hide)
 addon.sellButton:HookScript("OnShow", function(this)
 	this:SetFrameLevel(this:GetParent():GetFrameLevel() + 2)
 end)
 
 -- upvalues
 local floor = floor
-local mod = mod
-local string_find = string.find
 local pairs = pairs
 local wipe = wipe
 local DeleteCursorItem = DeleteCursorItem
@@ -59,13 +66,19 @@ end
 
 function addon:OnEnable()
   self:RegisterEvent("MERCHANT_SHOW")
-	self.total = 0
+  self:RegisterEvent("MERCHANT_CLOSED")
+  self.total = 0
 end
 
 function addon:MERCHANT_SHOW()	
-  if addon.db.char.auto then
+  self.atMerchant = true
+  if self.db.char.auto then
     self:Sell()
   end
+end
+
+function addon:MERCHANT_CLOSED()
+  self.atMerchant = nil
 end
 
 function addon:AddProfit(profit)
@@ -74,90 +87,78 @@ function addon:AddProfit(profit)
 	end
 end
 
------------------------------------------------
--- Sells items: see CheckItemIsJunk comments --
------------------------------------------------
-function addon:Sell()
-	local limit = 0
-  local currPrice
-  local showSpam = addon.db.char.showSpam
-  local max12 = addon.db.char.max12
+local function ExcludedBag(bag)
+  if bag == 0 then return C_Container.GetBackpackSellJunkDisabled() end
+  return C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags.ExcludeJunkSell)
+end
 
-  for bag = 0,4 do
-    for slot = 1,GetContainerNumSlots(bag) do
-      local item = GetContainerItemLink(bag,slot)
-
-      if self:CheckItemIsJunk(item) then
-        currPrice = (select(11, GetItemInfo(item)) or 0) * select(2, GetContainerItemInfo(bag, slot))
-        -- this should get rid of problems with grey items, that cant be sell to a vendor
-        if currPrice > 0 then
-          addon:AddProfit(currPrice)
-          PickupContainerItem(bag, slot)
-          PickupMerchantItem(0)
-          if showSpam then
-            self:Print(L["Sold"]..": "..item)
+local function VisitJunk(self, selling, limit, visit)
+  local stacks, total = 0, 0
+  for bag = 0, NUM_BAG_SLOTS do
+    local slots = not ExcludedBag(bag) and GetContainerNumSlots(bag) or 0
+    for slot = 1, slots do
+      local _, count, locked, quality, _, _, link = GetContainerItemInfo(bag, slot)
+      if link and not locked and count and count > 0 then
+        local _, _, cached, _, _, _, _, _, _, _, price = GetItemInfo(link)
+        if cached and (not quality or quality < 0 or quality == cached) and self:CheckItemIsJunk(link, cached)
+            and (not selling or (price and price > 0)) then
+          if visit and not visit(self, bag, slot, link, selling) then
+            return stacks, total
           end
-
-          if max12 then
-            limit = limit + 1
-            if limit == 12 then
-              break
-            end
-          end
+          stacks = stacks + 1
+          total = total + (price or 0) * count
+          if limit and stacks >= limit then return stacks, total end
         end
       end
     end
-    if limit == 12 then
-      break
-    end
   end
+  return stacks, total
+end
 
-	if self.db.char.printGold then
-		self:PrintGold()
-	end
-	self.total = 0
+local function HandleItem(self, bag, slot, link, selling)
+  if GetCursorInfo() or ExcludedBag(bag) or (selling and (not self.atMerchant or not MerchantFrame:IsVisible())) then return end
+  local id = tonumber(link:match("item:(%d+)"))
+  if not id or GetContainerItemLink(bag, slot) ~= link then return end
+  PickupContainerItem(bag, slot)
+  local kind, cursorID, cursorLink = GetCursorInfo()
+  if kind ~= "item" or cursorID ~= id or (cursorLink and cursorLink ~= link) then return end
+  if selling then
+    if not self.atMerchant or not MerchantFrame:IsVisible() then return end
+    PickupMerchantItem(0)
+  else
+    DeleteCursorItem()
+  end
+  if GetCursorInfo() then return end
+  if self.db.char.showSpam then
+    self:Print((selling and L["Sold"] or L["Destroyed"])..": "..link)
+  end
+  return true
+end
+
+function addon:GetSalePreview()
+  return VisitJunk(self, true, self.db.char.max12 and 12)
+end
+
+function addon:Sell()
+  if not self.atMerchant or not MerchantFrame:IsVisible() or GetCursorInfo() then return end
+  local _, total = VisitJunk(self, true, self.db.char.max12 and 12, HandleItem)
+  self:AddProfit(total)
+  if self.db.char.printGold then self:PrintGold() end
+  self.total = 0
 end
 
 --------------------------------------------------
 -- Destroys items: see CheckItemIsJunk comments --
 --------------------------------------------------
 function addon:Destroy(count)
-  local limit = 9001 -- it's over NINE THOUSAND!!!
-  if count ~= nil then
-    limit = floor(tonumber(count) or 0)
-    if not (limit >= 1) then
-      self:Print(L["Command accepts only a positive number."])
-      return
-    end
+  local limit = tonumber(count)
+  if count ~= nil and (not limit or limit < 1 or limit ~= floor(limit) or limit == math.huge) then
+    self:Print(L["Command accepts only a positive number."])
+    return
   end
-
-  local showSpam = addon.db.char.showSpam
-
-  for bag = 0,4 do
-    for slot = 1,GetContainerNumSlots(bag) do
-      local item = GetContainerItemLink(bag,slot)
-
-      if self:CheckItemIsJunk(item) then
-        PickupContainerItem(bag, slot)
-		DeleteCursorItem()
-        if showSpam then
-          self:Print(L["Destroyed"]..": "..item)
-        end
-        limit = limit - 1
-        if limit == 0 then
-          break
-        end
-      end
-    end
-    if limit == 0 then
-      break
-    end
+  if not GetCursorInfo() then
+    VisitJunk(self, false, limit, HandleItem)
   end
-
-	if self.db.char.printGold then
-		self:PrintGold()
-	end
-	self.total = 0
 end
 
 function addon:PrintGold()
@@ -171,131 +172,58 @@ end
 --   - grey quality, unless it's in exception list                                                   --
 --   - better than grey quality, if it's in exception list                                           --
 -------------------------------------------------------------------------------------------------------
-function addon:CheckItemIsJunk(item)
-	if not item then
-		return false
-	end
+function addon:CheckItemIsJunk(item, quality)
+  if not item then return false end
+  quality = quality or select(3, GetItemInfo(item))
+  if not quality or quality < 0 then return false end
+  return (quality == 0) ~= self:isException(item, quality)
+end
 
-	-- is it grey quality item?
-    local grey = string_find(item,"|cff9d9d9d")
+local function ItemKey(link)
+  if type(link) ~= "string" then return end
+  link = strtrim(link)
+  if link == "" then return end
+  if link:find("|H", 1, true) then
+    local id, name = link:match("|Hitem:(%d+)[^|]*|h%[(.-)%]|h")
+    if id and id ~= "0" and name ~= "" then return strlower(name), id end
+    return
+  end
+  return strlower(link)
+end
 
-	if grey and (not addon:isException(item)) then
-		return true
-	end
-
-    if (not grey) and (addon:isException(item)) then
-        return true
+local function ExceptionIndex(self, link, quality)
+  local name, id = ItemKey(link)
+  if not name then return end
+  local byName
+  for k, v in pairs(self.db.global.exceptions) do
+    local entry, key = ItemKey(v)
+    if id and id == key then return k end
+    if name == entry then
+      if not id and not key then return k end
+      if not id or not key then byName = k end
     end
-
-	return false
+  end
+  if byName and (not id or (quality or select(3, GetItemInfo(link))) == 0) then return byName end
 end
 
 function addon:Add(link)
-
-	-- remove all trailing whitespace
-	link = strtrim(link)
-	if link == "" then
-		return
-	end
-
-	-- extract name from an itemlink
-  local found, _, name = string_find(link, "^|c%x+|H.+|h.(.*)\].+")
-
-	-- if it's not an itemlink, guess it's name of an item
-	if not found then
-		name = link
-	end
-
+  local name = ItemKey(link)
+  if not name or ExceptionIndex(self, link) then return end
   local exceptions = self.db.global.exceptions
-  for k,v in pairs(exceptions) do
-    if v == name or v == link then
-      return
-    end
-  end
-
-  -- append name of the item to global exception list
-  exceptions[#exceptions + 1] = name
-  self:Print(L["Added"] .. ": " .. link)
+  exceptions[#exceptions + 1] = strtrim(link)
+  self:Print(L["Added"]..": "..link)
 end
 
 function addon:Rem(link)
-	-- remove all trailing whitespace
-	link = strtrim(link)
-	if link == "" then
-		return
-	end
-
-	-- extract name from an itemlink
-  local isLink, _, name = string_find(link, "^|c%x+|H.+|h.(.*)\].+")
-
-	-- if it's not an itemlink, guess it's name of an item
-	if not isLink then
-		name = link
-	end
-
-  -- looping through exceptions
-  local found = false
-  local exception
-  local exceptions = self.db.global.exceptions
-  for k,v in pairs(exceptions) do
-    found = false
-    -- comparing exception list entry with given name
-    if v:lower() == name:lower() then
-      found = true
-    end
-
-    -- extract name from itemlink (only for compatibility with old saved variables)
-    isLink, _, exception = string_find(v, "^|c%x+|H.+|h.(.*)\].+")
-    if isLink then
-      -- comparing exception list entry with given name
-      if exception:lower() == name:lower() then
-        found = true
-      end
-    end
-
-    if found then
-      tremove(exceptions, k)
-      self:Print(L["Removed"]..": "..link)
-      break
-    end
+  local index = ExceptionIndex(self, link)
+  if index then
+    tremove(self.db.global.exceptions, index)
+    self:Print(L["Removed"]..": "..link)
   end
 end
 
-function addon:isException(link)
-	local exception = nil
-
-	-- extracting name of an item from the itemlink
-	local isLink, _, name = string_find(link, "^|c%x+|H.+|h.(.*)\].+")
-
-	-- it's not an itemlink, so guess it's name of the item
-	if not isLink then
-		name = link
-	end
-
-  local exceptions = self.db.global.exceptions
-	if exceptions then
-
-		-- looping through global exceptions
-		for k,v in pairs(exceptions) do
-
-			-- comparing exception list entry with given name
-			if v:lower() == name:lower() then
-				return true
-			end
-
-			-- extract name from itemlink (only for compatibility with old saved variables)
-			isLink, _, exception = string_find(v, "^|c%x+|H.+|h.(.*)\].+")
-			if isLink then
-				-- comparing exception list entry with given name
-				if exception:lower() == name:lower() then
-					return true
-				end
-			end
-		end
-	end
-
-	-- item not found in exception list
-	return false
+function addon:isException(link, quality)
+  return ExceptionIndex(self, link, quality) ~= nil
 end
 
 function addon:ClearDB()
