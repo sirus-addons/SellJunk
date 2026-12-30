@@ -10,24 +10,54 @@ local _
 addon.optionsFrame = {}
 local options = nil
 
-addon.sellButton = CreateFrame("Button", nil, MerchantFrame, "UIPanelButtonTemplate")
-addon.sellButton:SetPoint("BOTTOMLEFT", 6, 5)
-addon.sellButton:SetSize(90, 20)
-addon.sellButton:SetText(L["Sell Junk"])
-addon.sellButton:SetWidth(max(90, addon.sellButton:GetTextWidth() + 24))
-addon.sellButton:SetScript("OnClick", function() SellJunk:Sell() end)
-addon.sellButton:SetScript("OnEnter", function(this)
+local sellButton = CreateFrame("Button", nil, MerchantFrame.ButtonHolder, "UIPanelButtonTemplate")
+addon.sellButton = sellButton
+sellButton:Hide()
+sellButton:SetText(L["Sell Junk"])
+sellButton:SetMotionScriptsWhileDisabled(true)
+
+local function LayoutSellButton()
+  sellButton:ClearAllPoints()
+  if MerchantExtraCurrencyInset:IsShown() then
+    sellButton:SetPoint("LEFT", MerchantFrameTab2, "RIGHT", 12, 0)
+    sellButton:SetPoint("RIGHT", MerchantFrame, "BOTTOMRIGHT", -5, -15)
+  else
+    sellButton:SetPoint("BOTTOMLEFT", 5, 4)
+    sellButton:SetPoint("BOTTOMRIGHT", MerchantMoneyInset, "BOTTOMLEFT", -5, 0)
+  end
+end
+
+local function UpdateSellButton()
+  if not addon.atMerchant or MerchantFrame.selectedTab ~= 1 then
+    sellButton:Hide()
+    return
+  end
   local stacks, total = addon:GetSalePreview()
+  sellButton:SetEnabled(stacks > 0)
+  sellButton:Show()
+  if GameTooltip:IsOwned(sellButton) then
+    GameTooltip:SetText(L["Sell Junk"].." (SellJunk)")
+    GameTooltip:AddLine(L["Stacks for sale"]..": "..stacks)
+    if total > 0 then GameTooltip:AddLine(GetMoneyString(total)) end
+    GameTooltip:Show()
+  end
+end
+
+local function HideSaleTooltip(this)
+  if GameTooltip:IsOwned(this) then GameTooltip:Hide() end
+end
+
+sellButton:SetScript("OnClick", function()
+  if MerchantFrame.selectedTab == 1 then addon:Sell() end
+end)
+sellButton:SetScript("OnEnter", function(this)
   GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
-  GameTooltip:SetText(L["Sell Junk"])
-  GameTooltip:AddLine(L["Stacks for sale"]..": "..stacks)
-  if total > 0 then GameTooltip:AddLine(GetMoneyString(total)) end
-  GameTooltip:Show()
+  UpdateSellButton()
 end)
-addon.sellButton:SetScript("OnLeave", GameTooltip_Hide)
-addon.sellButton:HookScript("OnShow", function(this)
-	this:SetFrameLevel(this:GetParent():GetFrameLevel() + 2)
-end)
+sellButton:SetScript("OnLeave", HideSaleTooltip)
+sellButton:SetScript("OnHide", HideSaleTooltip)
+hooksecurefunc("MerchantFrame_UpdateCurrencies", LayoutSellButton)
+hooksecurefunc("MerchantFrame_Update", UpdateSellButton)
 
 -- upvalues
 local floor = floor
@@ -75,10 +105,12 @@ function addon:MERCHANT_SHOW()
   if self.db.char.auto then
     self:Sell()
   end
+  UpdateSellButton()
 end
 
 function addon:MERCHANT_CLOSED()
   self.atMerchant = nil
+  sellButton:Hide()
 end
 
 function addon:AddProfit(profit)
@@ -211,6 +243,7 @@ function addon:Add(link)
   if not name or ExceptionIndex(self, link) then return end
   local exceptions = self.db.global.exceptions
   exceptions[#exceptions + 1] = strtrim(link)
+  UpdateSellButton()
   self:Print(L["Added"]..": "..link)
 end
 
@@ -218,6 +251,7 @@ function addon:Rem(link)
   local index = ExceptionIndex(self, link)
   if index then
     tremove(self.db.global.exceptions, index)
+    UpdateSellButton()
     self:Print(L["Removed"]..": "..link)
   end
 end
@@ -228,6 +262,7 @@ end
 
 function addon:ClearDB()
   wipe(self.db.global.exceptions)
+  UpdateSellButton()
   self:Print(L["Exceptions succesfully cleared."])
 end
 
@@ -291,7 +326,10 @@ function addon:PopulateOptions()
 							name  = L["Sell max. 12 items"],
 							desc  = L["This is failsafe mode. Will sell only 12 items in one pass. In case of an error, all items can be bought back from vendor."],
 							get 	= function() return addon.db.char.max12 end,
-							set 	= function() self.db.char.max12 = not self.db.char.max12 end,
+							set 	= function()
+								self.db.char.max12 = not self.db.char.max12
+								UpdateSellButton()
+							end,
 						},
 						divider3 = {
 							order	= 5,
